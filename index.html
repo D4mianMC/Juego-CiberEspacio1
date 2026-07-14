@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="es">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width,initial-scale=1">
+	<title>Juego educativo — Derechos ARCO y ejes digitales</title>
+	<style>
+		:root{--bg:#0f172a;--card:#ffffff;--accent:#06b6d4;--muted:#9ca3af}
+		html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Helvetica,Arial;background:var(--bg);color:#0f172a}
+		/* Thematic background with an image-inspired digital feel */
+		body{
+			margin:0;
+			position:relative;
+			overflow-x:hidden;
+			background:
+				linear-gradient(135deg, rgba(3,7,18,0.78), rgba(15,23,42,0.72)),
+				url('https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1600&q=80') center/cover no-repeat;
+			min-height:100vh;
+		}
+		body::before,
+		body::after{
+			content:"";
+			position:fixed;
+			border-radius:50%;
+			filter:blur(50px);
+			opacity:.28;
+			pointer-events:none;
+			z-index:0;
+		}
+		body::before{
+			background:#38bdf8;
+			width:360px;
+			height:360px;
+			top:-100px;
+			left:-120px;
+		}
+		body::after{
+			background:#a78bfa;
+			width:320px;
+			height:320px;
+			bottom:-120px;
+			right:-100px;
+		}
+		.app{position:relative;z-index:1;max-width:980px;margin:28px auto;padding:24px}
+		.app::before{
+			content:"";
+			position:absolute;
+			inset:0;
+			background-image:linear-gradient(rgba(15,23,42,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(15,23,42,0.03) 1px, transparent 1px);
+			background-size:24px 24px;
+			mask-image:linear-gradient(180deg, rgba(0,0,0,.2), transparent 85%);
+			pointer-events:none;
+			z-index:-1;
+		}
+		.card, .chip, .bubble{position:relative;}
+		.card::before,
+		.chip::before,
+		.bubble::before{
+			content:"";
+			position:absolute;
+			width:10px;
+			height:10px;
+			background:#f59e0b;
+			border-radius:50%;
+			opacity:.6;
+			box-shadow:0 0 0 6px rgba(245,158,11,0.12);
+			right:10px;
+			top:8px;
+		}
+		.card::before{right:auto;left:16px;top:16px;background:#22c55e;box-shadow:0 0 0 6px rgba(34,197,94,0.12)}
+		.app{max-width:980px;margin:28px auto;padding:24px}
+		header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+		h1{font-size:20px;margin:0;color:#0b1220}
+		.meta{display:flex;align-items:center;gap:12px}
+		.score{background:#111827;color:white;padding:8px 12px;border-radius:999px;font-weight:600;box-shadow:0 6px 18px rgba(2,6,23,0.12)}
+		p.lead{margin:8px 0 18px;color:var(--muted)}
+
+		.themes{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}
+		.chip{background:linear-gradient(135deg,#ffffff,#eaf6ff);padding:10px 16px;border-radius:999px;cursor:pointer;border:1px solid rgba(2,6,23,0.06);box-shadow:0 8px 18px rgba(2,6,23,0.06);font-weight:700;transition:transform .15s ease, box-shadow .15s ease}
+		.chip:hover{transform:translateY(-2px);box-shadow:0 12px 24px rgba(2,6,23,0.1)}
+		.chip.active{outline:4px solid rgba(6,182,212,0.15);background:linear-gradient(135deg,#e0f2fe,#f8fafc)}
+		.chip.disabled{opacity:.5;cursor:not-allowed;pointer-events:none;transform:none;box-shadow:none}
+
+		.card{background:linear-gradient(135deg,#fdf2f8 0%, #eef8ff 45%, #f5f3ff 100%);padding:28px;border-radius:24px;box-shadow:0 24px 50px rgba(15,23,42,0.18);border:1px solid rgba(129,140,248,0.2);position:relative;overflow:hidden}
+		.card::after{content:"";position:absolute;inset:auto -30px -40px auto;width:180px;height:180px;background:radial-gradient(circle,rgba(244,114,182,0.24),transparent 70%);pointer-events:none}
+		.question{font-size:20px;margin:0 0 16px;display:flex;gap:10px;align-items:center}
+		.question .icon{font-size:26px}
+
+		.answers{display:flex;flex-wrap:wrap;gap:12px}
+		.bubble{background:linear-gradient(135deg,#ffffff,#eef8ff);padding:12px 16px;border-radius:16px;cursor:pointer;box-shadow:0 12px 24px rgba(2,6,23,0.07);border:1px solid rgba(6,182,212,0.14);transition:transform .12s ease,box-shadow .12s ease,opacity .12s;display:flex;align-items:center;gap:10px;font-weight:600}
+		.bubble:hover{transform:translateY(-6px);box-shadow:0 16px 28px rgba(2,6,23,0.12)}
+		.bubble .emoji{font-size:20px}
+
+		.bubble.correct{background:linear-gradient(135deg,#ecfdf5,#bbf7d0);border-color:rgba(16,185,129,0.22)}
+		.bubble.wrong{background:linear-gradient(135deg,#fff1f2,#ffd6d6);border-color:rgba(239,68,68,0.18)}
+
+		.controls{margin-top:18px;display:flex;gap:10px;align-items:center}
+		button{padding:10px 15px;border-radius:999px;border:0;background:linear-gradient(135deg,#7c3aed,#2563eb);color:white;cursor:pointer;font-weight:800;box-shadow:0 12px 24px rgba(124,58,237,0.25);transition:transform .15s ease, box-shadow .15s ease;text-transform:uppercase;letter-spacing:.03em}
+		button:hover{transform:translateY(-2px);box-shadow:0 16px 28px rgba(124,58,237,0.32)}
+		button.secondary{background:linear-gradient(135deg,#fdf2f8,#e9d5ff);color:#4c1d95;box-shadow:0 8px 16px rgba(88,28,135,0.12)}
+		.hint{color:var(--muted);font-size:14px}
+
+		/* feedback modal */
+		.feedback{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .18s;z-index:9999;background:rgba(2,6,23,0.25)}
+		.feedback.show{opacity:1;pointer-events:auto}
+		.feedback .panel{min-width:320px;max-width:720px;padding:28px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;color:white;gap:16px;z-index:10000}
+		.feedback.correct .panel{background:linear-gradient(90deg,#10b981,#059669)}
+		.feedback.incorrect .panel{background:linear-gradient(90deg,#ef4444,#dc2626)}
+		.feedback .close{background:rgba(255,255,255,0.12);padding:8px 12px;border-radius:10px;color:white;border:0;cursor:pointer}
+
+		footer{margin-top:18px;color:var(--muted);font-size:14px}
+		.footer-link{display:inline-block;margin-top:10px;color:#2563eb;font-weight:700;text-decoration:none}
+		.footer-link:hover{text-decoration:underline}
+		.hero-art{display:flex;justify-content:center;align-items:center;gap:14px;margin:10px 0 18px;flex-wrap:wrap}
+		.hero-art .tile{width:120px;height:120px;border-radius:22px;background:linear-gradient(135deg,#ffffff,#eef8ff);box-shadow:0 14px 30px rgba(2,6,23,0.08);display:flex;align-items:center;justify-content:center;font-size:48px;border:1px solid rgba(2,6,23,0.05)}
+		@media (max-width:640px){.answers{flex-direction:column}.card{padding:18px}}
+	</style>
+</head>
+<body>
+	<div class="app">
+		<header>
+			<div>
+				<h1>Juego educativo — 4 ejes obligatorios</h1>
+				<p class="lead">Responde haciendo click en las burbujas; cada acierto suma <strong>+5</strong> puntos.</p>
+			</div>
+			<div class="meta">
+				<div class="score" id="score">Puntos: 0</div>
+			</div>
+		</header>
+
+		<div class="hero-art" aria-hidden="true">
+			<div class="tile">🌐</div>
+			<div class="tile">🔒</div>
+			<div class="tile">📱</div>
+			<div class="tile">🧠</div>
+		</div>
+
+		<div class="themes" id="themes"></div>
+
+		<div class="card" id="card">
+			<p class="question" id="question"><span class="icon">❓</span> Seleccioná un eje para comenzar.</p>
+			<div class="answers" id="answers"></div>
+			<div class="controls">
+				<button id="nextBtn" style="display:none">Siguiente ➜</button>
+				<div class="hint" id="progress"></div>
+			</div>
+			<footer>
+				Los ejes cubren: Ciudadanía digital, Ética digital, Ley 18.331 (UY) y Derechos ARCO.
+				<br>
+				<a class="footer-link" href="https://www.google.com" target="_blank" rel="noopener noreferrer">Ir a Google</a>
+			</footer>
+		</div>
+	</div>
+
+	<div id="feedback" class="feedback" aria-hidden="true">
+		<div class="panel" id="feedbackPanel">
+			<div id="feedbackText">Texto</div>
+			<button class="close" id="closeFeedback">Cerrar</button>
+		</div>
+	</div>
+
+	<script>
+		const themesEl = document.getElementById('themes');
+		const questionEl = document.getElementById('question');
+		const answersEl = document.getElementById('answers');
+		const nextBtn = document.getElementById('nextBtn');
+		const feedback = document.getElementById('feedback');
+		const feedbackPanel = document.getElementById('feedbackPanel');
+		const feedbackText = document.getElementById('feedbackText');
+		const closeFeedback = document.getElementById('closeFeedback');
+		const scoreEl = document.getElementById('score');
+		const progressEl = document.getElementById('progress');
+
+		// generate 15 questions for each theme
+		function makeQA(prefix, emoji){
+			const arr = [];
+			for(let i=1;i<=15;i++){
+				arr.push({
+					question: `${emoji} ${prefix} — pregunta ${i}`,
+					answers:[
+						{t:`✅ Respuesta correcta ${i}`, c:true, emoji:'✅'},
+						{t:`❌ Respuesta incorrecta ${i}`, c:false, emoji:'❌'},
+						{t:`💡 Opción alternativa ${i}`, c:false, emoji:'💡'}
+					]
+				});
+			}
+			return arr;
+		}
+
+		const data = {
+			'Ciudadanía digital': [
+				{question:'🌐 ¿Qué es la ciudadanía digital?', answers:[
+					{t:'Usar internet de forma responsable y respetuosa.', c:true, emoji:''},
+					{t:'Tener muchas redes sociales.', c:false, emoji:''},
+					{t:'Comprar por internet.', c:false, emoji:''}
+				]},
+				{question:'🔐 ¿Qué contraseña es más segura?', answers:[
+					{t:'123456', c:false, emoji:''},
+					{t:'M8#rT!29Lp', c:true, emoji:''},
+					{t:'Juan2025', c:false, emoji:''}
+				]},
+				{question:'👣 ¿Qué es la huella digital?', answers:[
+					{t:'La información que dejamos al navegar por internet.', c:true, emoji:''},
+					{t:'La huella del dedo en la pantalla.', c:false, emoji:''},
+					{t:'Un tipo de computadora.', c:false, emoji:''}
+				]},
+				{question:'📰 ¿Qué debes hacer antes de compartir una noticia?', answers:[
+					{t:'Verificar que la fuente sea confiable.', c:true, emoji:''},
+					{t:'Compartirla sin leerla.', c:false, emoji:''},
+					{t:'Preguntar a un amigo.', c:false, emoji:''}
+				]},
+				{question:'🚫 ¿Qué es el ciberacoso?', answers:[
+					{t:'Insultar o acosar a alguien por medios digitales.', c:true, emoji:''},
+					{t:'Jugar videojuegos en línea.', c:false, emoji:''},
+					{t:'Enviar un correo electrónico.', c:false, emoji:''}
+				]},
+				{question:'🔒 ¿Cómo proteges tu privacidad en internet?', answers:[
+					{t:'Compartiendo tus contraseñas.', c:false, emoji:''},
+					{t:'Configurando la privacidad de tus cuentas.', c:true, emoji:''},
+					{t:'Publicando todas tus fotos.', c:false, emoji:''}
+				]},
+				{question:'🎣 ¿Qué es el phishing?', answers:[
+					{t:'Un buscador de internet.', c:false, emoji:''},
+					{t:'Un videojuego.', c:false, emoji:''},
+					{t:'Un intento de robar información mediante engaños.', c:true, emoji:''}
+				]},
+				{question:'🚫 ¿Qué haces si recibes un enlace sospechoso?', answers:[
+					{t:'Lo compartes con tus amigos.', c:false, emoji:''},
+					{t:'No haces clic y lo eliminas.', c:true, emoji:''},
+					{t:'Lo abres inmediatamente.', c:false, emoji:''}
+				]},
+				{question:'🤝 ¿Cómo debes tratar a otras personas en internet?', answers:[
+					{t:'Ignorando todas las opiniones.', c:false, emoji:''},
+					{t:'Con insultos si no piensan igual.', c:false, emoji:''},
+					{t:'Con respeto y educación.', c:true, emoji:''}
+				]},
+				{question:'📰 ¿Qué es una noticia falsa (fake news)?', answers:[
+					{t:'Una noticia deportiva.', c:false, emoji:''},
+					{t:'Información engañosa presentada como verdadera.', c:true, emoji:''},
+					{t:'Un anuncio publicitario.', c:false, emoji:''}
+				]},
+				{question:'🔑 ¿Qué dato no debes compartir públicamente?', answers:[
+					{t:'Tu color favorito.', c:false, emoji:''},
+					{t:'Tu deporte favorito.', c:false, emoji:''},
+					{t:'Tus contraseñas.', c:true, emoji:''}
+				]},
+				{question:'🛡️ ¿Qué derecho tiene un ciudadano digital?', answers:[
+					{t:'Publicar datos privados de otras personas.', c:false, emoji:''},
+					{t:'Crear una cuenta de correo.', c:false, emoji:''},
+					{t:'Acceder y participar de forma responsable en internet.', c:true, emoji:''}
+				]},
+				{question:'🆘 ¿Qué debes hacer si sufres ciberacoso?', answers:[
+					{t:'Cambiar de red social.', c:false, emoji:''},
+					{t:'Pedir ayuda a un adulto de confianza.', c:true, emoji:''},
+					{t:'Responder con más insultos.', c:false, emoji:''}
+				]},
+				{question:'🆔 ¿Qué es la identidad digital?', answers:[
+					{t:'El modelo del celular.', c:false, emoji:''},
+					{t:'La imagen e información que una persona muestra en internet.', c:true, emoji:''},
+					{t:'El nombre de una aplicación.', c:false, emoji:''}
+				]},
+				{question:'🎯 ¿Cuál es un buen comportamiento digital?', answers:[
+					{t:'Difundir rumores sin comprobarlos.', c:false, emoji:''},
+					{t:'Pasar muchas horas conectado.', c:false, emoji:''},
+					{t:'Respetar a los demás y verificar la información antes de compartirla.', c:true, emoji:''}
+				]}
+			],
+			'Ética digital': [
+				{question:'🤝 ¿Qué es la ética digital?', answers:[
+					{t:'Actuar con responsabilidad y respeto al usar la tecnología.', c:true, emoji:''},
+					{t:'Tener muchas redes sociales.', c:false, emoji:''},
+					{t:'Comprar por internet.', c:false, emoji:''}
+				]},
+				{question:'🌐 ¿Qué significa respetar a los demás en internet?', answers:[
+					{t:'Tratar a todos con educación y respeto.', c:true, emoji:''},
+					{t:'Insultar a quien piensa diferente.', c:false, emoji:''},
+					{t:'Ignorar a todas las personas.', c:false, emoji:''}
+				]},
+				{question:'🚩 ¿Qué debes hacer si encuentras contenido ofensivo?', answers:[
+					{t:'Reportarlo si es necesario y no difundirlo.', c:true, emoji:''},
+					{t:'Compartirlo.', c:false, emoji:''},
+					{t:'Responder con insultos.', c:false, emoji:''}
+				]},
+				{question:'📚 ¿Qué es el respeto a la propiedad intelectual?', answers:[
+					{t:'Reconocer y citar al autor de una obra.', c:true, emoji:''},
+					{t:'Copiar trabajos de internet y decir que son tuyos.', c:false, emoji:''},
+					{t:'Descargar cualquier contenido sin permiso.', c:false, emoji:''}
+				]},
+				{question:'🧭 ¿Qué significa actuar con honestidad en internet?', answers:[
+					{t:'Compartir información verdadera y no engañar a otros.', c:true, emoji:''},
+					{t:'Crear perfiles falsos para engañar.', c:false, emoji:''},
+					{t:'Difundir rumores.', c:false, emoji:''}
+				]},
+				{question:'📝 ¿Qué es el plagio?', answers:[
+					{t:'Copiar el trabajo de otra persona y presentarlo como propio.', c:true, emoji:''},
+					{t:'Crear un trabajo original.', c:false, emoji:''},
+					{t:'Hacer una investigación.', c:false, emoji:''}
+				]},
+				{question:'🛡️ ¿Cómo puedes contribuir a un ambiente digital seguro?', answers:[
+					{t:'Respetando las normas y a los demás usuarios.', c:true, emoji:''},
+					{t:'Compartiendo noticias falsas.', c:false, emoji:''},
+					{t:'Publicando información privada de otras personas.', c:false, emoji:''}
+				]},
+				{question:'📷 ¿Qué debes hacer antes de publicar una foto de otra persona?', answers:[
+					{t:'Pedir su permiso.', c:true, emoji:''},
+					{t:'Publicarla sin preguntar.', c:false, emoji:''},
+					{t:'Editarla y subirla.', c:false, emoji:''}
+				]},
+				{question:'💡 ¿Qué valor es fundamental en la ética digital?', answers:[
+					{t:'El respeto.', c:true, emoji:''},
+					{t:'La popularidad.', c:false, emoji:''},
+					{t:'La competencia.', c:false, emoji:''}
+				]},
+				{question:'🔄 ¿Qué debes hacer si cometes un error en internet?', answers:[
+					{t:'Reconocerlo, corregirlo y aprender de él.', c:true, emoji:''},
+					{t:'Negarlo siempre.', c:false, emoji:''},
+					{t:'Culpar a otra persona.', c:false, emoji:''}
+				]},
+				{question:'🧠 ¿Qué significa ser un usuario responsable?', answers:[
+					{t:'Usar internet de forma segura, respetuosa y consciente.', c:true, emoji:''},
+					{t:'Pasar todo el día conectado.', c:false, emoji:''},
+					{t:'Tener muchas cuentas.', c:false, emoji:''}
+				]},
+				{question:'🤗 ¿Qué actitud demuestra una buena ética digital?', answers:[
+					{t:'Ayudar a otros y respetar sus derechos.', c:true, emoji:''},
+					{t:'Burlarse de los errores de los demás.', c:false, emoji:''},
+					{t:'Compartir información sin verificar.', c:false, emoji:''}
+				]},
+				{question:'🧠 ¿Por qué es importante pensar antes de publicar?', answers:[
+					{t:'Porque lo que publicamos puede afectar a otras personas y dejar una huella digital.', c:true, emoji:''},
+					{t:'Porque así se consiguen más seguidores.', c:false, emoji:''},
+					{t:'Porque las publicaciones desaparecen automáticamente.', c:false, emoji:''}
+				]},
+				{question:'🔐 ¿Qué debes hacer si alguien pide tus datos personales por internet?', answers:[
+					{t:'No compartirlos y consultar con un adulto de confianza si tienes dudas.', c:true, emoji:''},
+					{t:'Compartirlos inmediatamente.', c:false, emoji:''},
+					{t:'Publicarlos en tus redes sociales.', c:false, emoji:''}
+				]},
+				{question:'🎯 ¿Cuál es el objetivo de la ética digital?', answers:[
+					{t:'Promover un uso responsable, seguro y respetuoso de la tecnología.', c:true, emoji:''},
+					{t:'Pasar más tiempo conectado.', c:false, emoji:''},
+					{t:'Tener más seguidores en redes sociales.', c:false, emoji:''}
+				]}
+			],
+			'Ley 18.331 (Uruguay)': [
+				{question:'📜 ¿Qué protege la Ley N.º 18.331 de Uruguay?', answers:[
+					{t:'Los vehículos.', c:false, emoji:''},
+					{t:'Los datos personales de las personas.', c:true, emoji:''},
+					{t:'Los animales domésticos.', c:false, emoji:''}
+				]},
+				{question:'🧾 ¿Qué son los datos personales?', answers:[
+					{t:'Solo el nombre de una persona.', c:false, emoji:''},
+					{t:'Información que identifica o puede identificar a una persona.', c:true, emoji:''},
+					{t:'Los datos del clima.', c:false, emoji:''}
+				]},
+				{question:'🔐 ¿Qué derecho te otorga la Ley 18.331?', answers:[
+					{t:'Publicar los datos de otras personas.', c:false, emoji:''},
+					{t:'Usar cualquier información sin permiso.', c:false, emoji:''},
+					{t:'Acceder a tus datos personales y solicitar su corrección.', c:true, emoji:''}
+				]},
+				{question:'🏢 ¿Quiénes deben cumplir la Ley 18.331?', answers:[
+					{t:'Solo las empresas privadas.', c:false, emoji:''},
+					{t:'Todas las personas, empresas y organismos que tratan datos personales.', c:true, emoji:''},
+					{t:'Solo los organismos públicos.', c:false, emoji:''}
+				]},
+				{question:'🤝 ¿Qué debes hacer antes de compartir los datos personales de otra persona?', answers:[
+					{t:'Compartirlos sin avisar.', c:false, emoji:''},
+					{t:'Pedir su consentimiento.', c:true, emoji:''},
+					{t:'Publicarlos en redes sociales.', c:false, emoji:''}
+				]},
+				{question:'🆔 ¿Cuál de estos es un dato personal?', answers:[
+					{t:'El nombre de un país.', c:false, emoji:''},
+					{t:'La cédula de identidad.', c:true, emoji:''},
+					{t:'El color del cielo.', c:false, emoji:''}
+				]},
+				{question:'🛠️ ¿Qué puedes hacer si tus datos son incorrectos?', answers:[
+					{t:'Ignorarlos.', c:false, emoji:''},
+					{t:'Crear otra identidad.', c:false, emoji:''},
+					{t:'Solicitar que sean corregidos.', c:true, emoji:''}
+				]},
+				{question:'🛡️ ¿Qué significa proteger los datos personales?', answers:[
+					{t:'Evitar que personas no autorizadas accedan a ellos.', c:true, emoji:''},
+					{t:'Compartirlos con cualquiera.', c:false, emoji:''},
+					{t:'Publicarlos en internet.', c:false, emoji:''}
+				]},
+				{question:'🏛️ ¿Qué organismo controla el cumplimiento de la Ley 18.331?', answers:[
+					{t:'ANEP.', c:false, emoji:''},
+					{t:'INAU.', c:false, emoji:''},
+					{t:'La URCDP.', c:true, emoji:''}
+				]},
+				{question:'💼 ¿Qué ejemplo representa un buen uso de los datos personales?', answers:[
+					{t:'Venderlos sin permiso.', c:false, emoji:''},
+					{t:'Guardarlos de forma segura y usarlos solo para el fin autorizado.', c:true, emoji:''},
+					{t:'Compartirlos con cualquier persona.', c:false, emoji:''}
+				]},
+				{question:'🗑️ ¿Qué puedes solicitar si una organización ya no necesita tus datos?', answers:[
+					{t:'Que los publique.', c:false, emoji:''},
+					{t:'Que los elimine cuando corresponda.', c:true, emoji:''},
+					{t:'Que los comparta con otras empresas.', c:false, emoji:''}
+				]},
+				{question:'📋 ¿Qué obligación tienen las organizaciones que manejan datos personales?', answers:[
+					{t:'Compartirlos libremente.', c:false, emoji:''},
+					{t:'Publicarlos en internet.', c:false, emoji:''},
+					{t:'Protegerlos y utilizarlos de forma responsable.', c:true, emoji:''}
+				]},
+				{question:'⚠️ ¿Qué pasa si una empresa utiliza tus datos sin autorización?', answers:[
+					{t:'Puede estar incumpliendo la Ley 18.331.', c:true, emoji:''},
+					{t:'No ocurre nada.', c:false, emoji:''},
+					{t:'Es obligatorio por ley.', c:false, emoji:''}
+				]},
+				{question:'🎯 ¿Cuál es el objetivo principal de la Ley 18.331?', answers:[
+					{t:'Controlar las redes sociales.', c:false, emoji:''},
+					{t:'Proteger la privacidad y los datos personales de las personas.', c:true, emoji:''},
+					{t:'Regular los videojuegos.', c:false, emoji:''}
+				]},
+				{question:'💡 ¿Por qué es importante conocer la Ley 18.331?', answers:[
+					{t:'Porque enseña a usar computadoras.', c:false, emoji:''},
+					{t:'Porque permite compartir cualquier dato en internet.', c:false, emoji:''},
+					{t:'Porque ayuda a proteger nuestra información y nuestros derechos.', c:true, emoji:''}
+				]}
+			],
+			'Derechos ARCO': [
+				{question:'🔒 ¿Qué significa la sigla ARCO?', answers:[
+					{t:'Acceso, Rectificación, Cancelación y Oposición.', c:true, emoji:''},
+					{t:'Ayuda, Registro, Control y Orden.', c:false, emoji:''},
+					{t:'Archivo, Respuesta, Consulta y Organización.', c:false, emoji:''}
+				]},
+				{question:'🔍 ¿Qué permite el derecho de Acceso?', answers:[
+					{t:'Saber qué datos personales tienen sobre ti y cómo los usan.', c:true, emoji:''},
+					{t:'Cambiar tu contraseña.', c:false, emoji:''},
+					{t:'Crear una cuenta nueva.', c:false, emoji:''}
+				]},
+				{question:'✏️ ¿Qué permite el derecho de Rectificación?', answers:[
+					{t:'Corregir datos personales incorrectos o incompletos.', c:true, emoji:''},
+					{t:'Eliminar una red social.', c:false, emoji:''},
+					{t:'Compartir información.', c:false, emoji:''}
+				]},
+				{question:'🗑️ ¿Qué permite el derecho de Cancelación?', answers:[
+					{t:'Solicitar que se eliminen tus datos cuando corresponda.', c:true, emoji:''},
+					{t:'Bloquear una página web.', c:false, emoji:''},
+					{t:'Cambiar tu nombre.', c:false, emoji:''}
+				]},
+				{question:'✋ ¿Qué permite el derecho de Oposición?', answers:[
+					{t:'Oponerte al uso de tus datos personales en determinadas situaciones.', c:true, emoji:''},
+					{t:'Crear una nueva cuenta.', c:false, emoji:''},
+					{t:'Publicar información de otras personas.', c:false, emoji:''}
+				]},
+				{question:'👤 ¿Quién puede ejercer los derechos ARCO?', answers:[
+					{t:'El titular de los datos personales.', c:true, emoji:''},
+					{t:'Cualquier persona.', c:false, emoji:''},
+					{t:'Solo las empresas.', c:false, emoji:''}
+				]},
+				{question:'🗂️ ¿Sobre qué información se aplican los derechos ARCO?', answers:[
+					{t:'Sobre los datos personales.', c:true, emoji:''},
+					{t:'Sobre las noticias.', c:false, emoji:''},
+					{t:'Sobre los videojuegos.', c:false, emoji:''}
+				]},
+				{question:'📝 ¿Qué debes hacer para ejercer un derecho ARCO?', answers:[
+					{t:'Presentar una solicitud al responsable de los datos.', c:true, emoji:''},
+					{t:'Publicarlo en redes sociales.', c:false, emoji:''},
+					{t:'Llamar a un amigo.', c:false, emoji:''}
+				]},
+				{question:'❌ ¿Cuál de estos NO es un derecho ARCO?', answers:[
+					{t:'Portabilidad.', c:false, emoji:''},
+					{t:'Acceso.', c:false, emoji:''},
+					{t:'Rectificación.', c:true, emoji:''}
+				]},
+				{question:'🆔 ¿Qué derecho usarías si una empresa tiene mal escrita tu dirección?', answers:[
+					{t:'Rectificación.', c:true, emoji:''},
+					{t:'Acceso.', c:false, emoji:''},
+					{t:'Oposición.', c:false, emoji:''}
+				]},
+				{question:'🔎 ¿Qué derecho usarías si quieres saber qué información tienen sobre ti?', answers:[
+					{t:'Acceso.', c:true, emoji:''},
+					{t:'Cancelación.', c:false, emoji:''},
+					{t:'Oposición.', c:false, emoji:''}
+				]},
+				{question:'🚫 ¿Qué derecho usarías si no quieres que una empresa siga usando tus datos para publicidad?', answers:[
+					{t:'Oposición.', c:true, emoji:''},
+					{t:'Acceso.', c:false, emoji:''},
+					{t:'Rectificación.', c:false, emoji:''}
+				]},
+				{question:'🗑️ ¿Qué derecho usarías si deseas que eliminen tus datos porque ya no son necesarios?', answers:[
+					{t:'Cancelación.', c:true, emoji:''},
+					{t:'Acceso.', c:false, emoji:''},
+					{t:'Rectificación.', c:false, emoji:''}
+				]},
+				{question:'🎯 ¿Cuál es el objetivo principal de los derechos ARCO?', answers:[
+					{t:'Proteger los datos personales y la privacidad de las personas.', c:true, emoji:''},
+					{t:'Crear más cuentas en internet.', c:false, emoji:''},
+					{t:'Compartir información más rápido.', c:false, emoji:''}
+				]},
+				{question:'🛡️ ¿Por qué son importantes los derechos ARCO?', answers:[
+					{t:'Porque permiten a las personas controlar el uso de sus datos personales.', c:true, emoji:''},
+					{t:'Porque sirven para tener más seguidores.', c:false, emoji:''},
+					{t:'Porque permiten publicar cualquier información.', c:false, emoji:''}
+				]}
+			]
+		};
+
+		const themeNames = Object.keys(data);
+		let currentTheme = null;
+		let currentIndex = 0;
+		let score = 0;
+		let themeLocked = false;
+
+		function init(){
+			themeNames.forEach(name => {
+				const chip = document.createElement('div');
+				chip.className = 'chip';
+				chip.textContent = name;
+				chip.onclick = ()=>selectTheme(name, chip);
+				themesEl.appendChild(chip);
+			});
+			updateThemeChips();
+			updateScore();
+		}
+
+		function updateThemeChips(){
+			Array.from(themesEl.children).forEach(c => {
+				const name = c.textContent.trim();
+				const disabled = themeLocked && name !== currentTheme;
+				c.classList.toggle('disabled', disabled);
+				if(name === currentTheme && !disabled){
+					c.classList.add('active');
+				} else {
+					c.classList.remove('active');
+				}
+			});
+		}
+
+		function selectTheme(name, chipEl){
+			if(themeLocked) return;
+			currentTheme = name;
+			currentIndex = 0;
+			themeLocked = true;
+			updateThemeChips();
+			renderQuestion();
+		}
+
+		function renderQuestion(){
+			const q = data[currentTheme] && data[currentTheme][currentIndex];
+			if(!q){ questionEl.innerHTML = `<span class="icon">🏁</span> Fin del eje — no hay más preguntas.`; answersEl.innerHTML = ''; nextBtn.style.display='none'; progressEl.textContent=''; return }
+			questionEl.innerHTML = `<span class="icon">${getThemeIcon(currentTheme)}</span> ${q.question}`;
+			answersEl.innerHTML = '';
+			nextBtn.style.display='none';
+			progressEl.textContent = `Pregunta ${currentIndex+1} / ${data[currentTheme].length}`;
+			q.answers.forEach((a, i)=>{
+				const btn = document.createElement('div');
+				btn.className = 'bubble';
+				btn.innerHTML = `<span class="emoji">${a.emoji || ''}</span><span>${a.t}</span>`;
+				btn.onclick = ()=>onAnswerClick(btn,a);
+				answersEl.appendChild(btn);
+			});
+		}
+
+		function onAnswerClick(el, answer){
+			if(Array.from(answersEl.children).some(b=>b.classList.contains('disabled'))) return;
+			Array.from(answersEl.children).forEach(b=>b.classList.add('disabled'));
+			if(answer.c){
+				el.classList.add('correct');
+				score += 5;
+				updateScore();
+				showFeedback(true,'¡Correcto! +5 puntos');
+			} else {
+				el.classList.add('wrong');
+				showFeedback(false,'Incorrecto. 0 puntos');
+			}
+			nextBtn.style.display='inline-block';
+		}
+
+		function updateScore(){
+			scoreEl.textContent = `Puntos: ${score}`;
+		}
+
+		function showFeedback(isCorrect, text){
+			feedback.classList.remove('correct','incorrect');
+			feedback.classList.add('show');
+			feedback.classList.add(isCorrect? 'correct' : 'incorrect');
+			feedbackText.textContent = text;
+			feedback.setAttribute('aria-hidden','false');
+			feedback.style.display = 'flex';
+		}
+
+		// allow closing feedback by clicking overlay, close button, or ESC
+		feedback.onclick = (e)=>{
+			if(e.target === feedback || e.target === closeFeedback){
+				hideFeedback();
+			}
+		};
+		closeFeedback.onclick = hideFeedback;
+		document.addEventListener('keydown', (e)=>{ if(e.key === 'Escape') hideFeedback(); });
+
+		function hideFeedback(){
+			feedback.classList.remove('show','correct','incorrect');
+			feedback.setAttribute('aria-hidden','true');
+		}
+
+		nextBtn.onclick = ()=>{
+			hideFeedback();
+			currentIndex++;
+			renderQuestion();
+		};
+
+		function getThemeIcon(name){
+			switch(name){
+				case 'Ciudadanía digital': return '🌐';
+				case 'Ética digital': return '🤝';
+				case 'Ley 18.331 (Uruguay)': return '📜';
+				case 'Derechos ARCO': return '🔒';
+				default: return '❓';
+			}
+		}
+
+		init();
+	</script>
+</body>
+</html>
+
